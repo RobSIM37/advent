@@ -1,100 +1,181 @@
-import { buildDays } from "./calendar/days.js";
+import { buildDays, getCalendarState } from "./calendar/days.js";
 import { renderCalendar } from "./calendar/layout.js";
 import { resolveVideoPool } from "./content/videos.js";
 import { createHero } from "./hero/hero.js";
-import { spawnSnow } from "./snow/render.js";
 import { createSnowSettingsController } from "./snow/settings.js";
-import {
-  defaultSnowSettings,
-  loadOpened,
-  loadSnowSettings,
-  saveOpened,
-  saveSnowSettings,
-} from "./state/storage.js";
-import { updateSubtitle } from "./ui/subtitle.js";
+import { loadOpened, saveOpened } from "./state/storage.js";
+import { createFeaturedPresent } from "./ui/subtitle.js";
 
 const calendarGrid = document.getElementById("calendar-grid");
+const calendarHome = document.getElementById("calendar-home");
+const calendarHeading = document.getElementById("calendar-heading");
+const featuredAction = document.getElementById("featured-action");
 const hero = document.getElementById("hero");
 const heroDay = document.getElementById("hero-day");
-const heroTitle = document.getElementById("hero-title");
-const heroMessage = document.getElementById("hero-message");
 const heroPlayer = document.getElementById("hero-player");
-const heroClose = document.getElementById("hero-close");
-const heroCard = document.querySelector(".hero__card");
-const heroBackdrop = document.querySelector(".hero__backdrop");
-const subtitle = document.getElementById("subtitle-text");
+const heroBack = document.getElementById("hero-back");
+const heroYouTube = document.getElementById("hero-youtube");
 const snowLayer = document.getElementById("snow-layer");
-const snowSettingsBtn = document.getElementById("snow-settings-btn");
-const snowModal = document.getElementById("snow-modal");
-const snowModalBackdrop = document.getElementById("snow-modal-backdrop");
-const snowSettingsForm = document.getElementById("snow-form");
-const snowClose = document.getElementById("snow-close");
-const snowCancel = document.getElementById("snow-cancel");
-const snowMinInput = document.getElementById("snow-min-size");
-const snowMaxInput = document.getElementById("snow-max-size");
-const snowSpeedInput = document.getElementById("snow-fall-speed");
-const snowDensityInput = document.getElementById("snow-density");
-const snowWindInput = document.getElementById("snow-wind");
-const snowPointThresholdInput = document.getElementById("snow-point-threshold");
+const snowToggle = document.getElementById("snow-toggle");
 
 const openedDays = loadOpened();
-let snowSettings = loadSnowSettings();
-let days = [];
 
 const heroController = createHero({
+  calendarHome,
   heroEl: hero,
-  heroCard,
-  heroBackdrop,
   heroDay,
-  heroTitle,
-  heroMessage,
   heroPlayer,
-  closeButton: heroClose,
+  heroYouTube,
 });
 
-const refreshSubtitle = () => updateSubtitle(subtitle, days, openedDays);
+const setSnowCalendarVisible = createSnowSettingsController({
+  toggleButton: snowToggle,
+  snowLayer,
+});
 
-const onOpenedChange = () => {
-  saveOpened(openedDays);
-  refreshSubtitle();
+const startCalendar = (videoPool, getNow = () => new Date()) => {
+  let renderedDate;
+  let renderedOpenedCount;
+  let updateWindows;
+  let midnightTimer;
+  let activeDay;
+  let calendarReturn;
+  let backTimer;
+
+  const openDay = (dayNumber, origin) => {
+    if (activeDay !== undefined) return;
+
+    const now = getNow();
+    const day = buildDays(videoPool, now)[dayNumber - 1];
+    if (day?.unlocked) {
+      const adventCalendarReturn = {
+        dayNumber,
+        fromFeatured: origin === featuredAction,
+        hash: location.hash,
+        scrollY: window.scrollY,
+      };
+      // The calendar position is restored after its hidden layout is shown again.
+      history.scrollRestoration = "manual";
+      history.pushState({ adventCalendarReturn }, "", `#present-${dayNumber}`);
+    }
+    refreshCalendar(now);
+  };
+  const updateFeaturedPresent = createFeaturedPresent(openedDays, openDay);
+
+  const replaceWithCalendarUrl = (hash = "") => {
+    history.replaceState(null, "", location.pathname + location.search + hash);
+  };
+
+  const getReturnState = (dayNumber) => {
+    const state = history.state?.adventCalendarReturn;
+    return state?.dayNumber === dayNumber ? state : undefined;
+  };
+
+  const returnToCalendar = () => {
+    if (activeDay === undefined || backTimer !== undefined) return;
+
+    const returnState = getReturnState(activeDay);
+    const replaceAndRestore = () => {
+      replaceWithCalendarUrl(returnState?.hash ?? calendarReturn?.hash);
+      refreshCalendar();
+    };
+    if (!returnState) {
+      replaceAndRestore();
+      return;
+    }
+
+    heroController.clearPlayer();
+    // A legacy history traversal can land on a step created by the iframe.
+    // If the top-level route stays put, reuse the current entry for the calendar.
+    backTimer = setTimeout(replaceAndRestore, 300);
+    if (window.navigation?.canGoBack) {
+      const { committed, finished } = window.navigation.back();
+      Promise.allSettled([committed, finished]);
+    } else {
+      history.back();
+    }
+  };
+
+  const refreshCalendar = (now = getNow()) => {
+    clearTimeout(midnightTimer);
+    const localDate = now.toDateString();
+    const hash = location.hash;
+    const requestedDay = Number(/^#present-([1-9]\d?)$/.exec(hash)?.[1]);
+    const returnState = getReturnState(requestedDay);
+    const state = getCalendarState(videoPool, openedDays, now);
+    const present = state.days[requestedDay - 1];
+    const firstOpening = present?.unlocked && !openedDays.has(requestedDay);
+
+    if (firstOpening) {
+      openedDays.add(requestedDay);
+      saveOpened(openedDays);
+      state.available = state.available.filter((day) => day.day !== requestedDay);
+    }
+
+    if (localDate !== renderedDate || openedDays.size !== renderedOpenedCount) {
+      if (updateWindows) {
+        updateWindows(state.days);
+      } else {
+        updateWindows = renderCalendar({
+          gridEl: calendarGrid,
+          days: state.days,
+          openedDays,
+          onOpenDay: openDay,
+        });
+      }
+      renderedDate = localDate;
+      renderedOpenedCount = openedDays.size;
+      updateFeaturedPresent(state);
+    }
+
+    if (present?.unlocked) {
+      if (activeDay !== requestedDay) {
+        clearTimeout(backTimer);
+        backTimer = undefined;
+        calendarReturn = returnState ?? calendarReturn;
+        activeDay = requestedDay;
+        heroController.showPresent(present, firstOpening);
+      }
+    } else {
+      if (hash === "#present" || hash.startsWith("#present-")) replaceWithCalendarUrl();
+
+      if (activeDay !== undefined || returnState) {
+        const { dayNumber, fromFeatured, scrollY = 0 } = calendarReturn ?? returnState ?? {};
+        const tile = calendarGrid.querySelector(`[data-day="${dayNumber}"]:enabled`);
+        const featuredMatches = fromFeatured && !featuredAction.hidden
+          && featuredAction.dataset.featuredDay === String(dayNumber);
+        heroController.showCalendar(featuredMatches ? featuredAction : (tile ?? calendarHeading), scrollY);
+        activeDay = undefined;
+        calendarReturn = undefined;
+        clearTimeout(backTimer);
+        backTimer = undefined;
+      }
+    }
+
+    setSnowCalendarVisible(!calendarHome.hidden);
+
+    if (!document.hidden) {
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      midnightTimer = setTimeout(syncCalendar, nextMidnight - now);
+    }
+  };
+
+  const syncCalendar = () => refreshCalendar();
+  heroBack.addEventListener("click", returnToCalendar);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !event.defaultPrevented) returnToCalendar();
+  });
+  document.addEventListener("visibilitychange", syncCalendar);
+  window.addEventListener("pageshow", syncCalendar);
+  window.addEventListener("focus", syncCalendar);
+  window.addEventListener("popstate", syncCalendar);
+  window.addEventListener("hashchange", syncCalendar);
+  refreshCalendar();
 };
-
-const snowSettingsController = createSnowSettingsController({
-  modal: snowModal,
-  modalBackdrop: snowModalBackdrop,
-  form: snowSettingsForm,
-  openButton: snowSettingsBtn,
-  closeButton: snowClose,
-  cancelButton: snowCancel,
-  inputs: {
-    minSize: snowMinInput,
-    maxSize: snowMaxInput,
-    fallSpeed: snowSpeedInput,
-    snowDensity: snowDensityInput,
-    windSheer: snowWindInput,
-    pointThreshold: snowPointThresholdInput,
-  },
-  onApply: (newSettings) => {
-    snowSettings = newSettings;
-    saveSnowSettings(newSettings);
-    spawnSnow(snowLayer, snowSettings);
-  },
-  initialSettings: snowSettings || { ...defaultSnowSettings },
-});
 
 const init = async () => {
   const videoPool = await resolveVideoPool();
-  days = buildDays(videoPool);
-  renderCalendar({
-    gridEl: calendarGrid,
-    days,
-    openedDays,
-    onOpenDay: heroController.openHero,
-    onOpenedChange,
-  });
-  refreshSubtitle();
-  snowSettingsController.setSettings(snowSettings);
-  spawnSnow(snowLayer, snowSettings);
+  startCalendar(videoPool);
 };
 
 init();

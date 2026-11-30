@@ -4,6 +4,7 @@ export const STORAGE_KEY = "advent-opened-days";
 export const SNOW_SETTINGS_KEY = "advent-snow-settings";
 
 export const defaultSnowSettings = {
+  enabled: true,
   minSize: 2,
   maxSize: 14,
   fallSpeed: 9,
@@ -12,7 +13,8 @@ export const defaultSnowSettings = {
   pointThreshold: 12,
 };
 
-export const normalizeSnowSettings = (settings) => {
+const normalizeSnowSettings = (settings) => {
+  const enabled = typeof settings.enabled === "boolean" ? settings.enabled : defaultSnowSettings.enabled;
   const minSize = clamp(Number(settings.minSize) || defaultSnowSettings.minSize, 1, 60);
   const maxSize = clamp(Number(settings.maxSize) || defaultSnowSettings.maxSize, minSize + 1, 80);
   const fallSpeed = clamp(Number(settings.fallSpeed) || defaultSnowSettings.fallSpeed, 2, 20);
@@ -27,7 +29,7 @@ export const normalizeSnowSettings = (settings) => {
     minSize,
     maxSize
   );
-  return { minSize, maxSize, fallSpeed, snowDensity, windSheer, pointThreshold };
+  return { enabled, minSize, maxSize, fallSpeed, snowDensity, windSheer, pointThreshold };
 };
 
 export const loadOpened = () => {
@@ -54,7 +56,8 @@ export const loadSnowSettings = () => {
     const raw = localStorage.getItem(SNOW_SETTINGS_KEY);
     if (!raw) return { ...defaultSnowSettings };
     const parsed = JSON.parse(raw);
-    return normalizeSnowSettings({ ...defaultSnowSettings, ...parsed });
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { ...defaultSnowSettings };
+    return normalizeSnowSettings(parsed);
   } catch (error) {
     console.warn("Unable to read snow settings; using defaults.", error);
     return { ...defaultSnowSettings };

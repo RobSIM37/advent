@@ -1,9 +1,8 @@
 import { clamp } from "../utils/math.js";
 
-export const spawnSnow = (snowLayer, snowSettings) => {
-  if (!snowLayer || !snowSettings) return;
+export const spawnSnow = (snowLayer, snowSettings, narrowScreen) => {
   const { minSize, maxSize, fallSpeed, snowDensity, windSheer, pointThreshold } = snowSettings;
-  const flakeCount = Math.round(snowDensity);
+  const flakeCount = narrowScreen ? Math.min(56, Math.round(snowDensity * 0.4)) : Math.round(snowDensity);
   const EASTER_EGG_CHANCE = 0.005;
   const computeDelayWindow = (count, speed) => {
     const speedWindow = Math.max(8, speed * 2.2);
@@ -11,7 +10,7 @@ export const spawnSnow = (snowLayer, snowSettings) => {
     return Math.min(70, speedWindow + densityBoost);
   };
   const delayWindow = computeDelayWindow(flakeCount, fallSpeed);
-  snowLayer.innerHTML = "";
+  const flakes = document.createDocumentFragment();
   for (let i = 0; i < flakeCount; i += 1) {
     const flake = document.createElement("span");
     const isEasterEgg = Math.random() < EASTER_EGG_CHANCE;
@@ -51,6 +50,7 @@ export const spawnSnow = (snowLayer, snowSettings) => {
     flake.style.setProperty("--start-x", `${startX}vw`);
     flake.style.setProperty("--end-x", `${endX}vw`);
     flake.style.left = `${startX}vw`;
-    snowLayer.appendChild(flake);
+    flakes.appendChild(flake);
   }
+  snowLayer.replaceChildren(flakes);
 };
