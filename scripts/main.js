@@ -3,7 +3,7 @@ import { renderCalendar } from "./calendar/layout.js";
 import { resolveVideoPool } from "./content/videos.js";
 import { createHero } from "./hero/hero.js";
 import { createSnowSettingsController } from "./snow/settings.js";
-import { loadOpened, saveOpened } from "./state/storage.js";
+import { loadOpened, saveOpened, STORAGE_KEY } from "./state/storage.js";
 import { createFeaturedPresent } from "./ui/subtitle.js";
 
 const calendarGrid = document.getElementById("calendar-grid");
@@ -18,7 +18,10 @@ const heroYouTube = document.getElementById("hero-youtube");
 const snowLayer = document.getElementById("snow-layer");
 const snowToggle = document.getElementById("snow-toggle");
 
-const openedDays = loadOpened();
+const unlockForTesting = true;
+const preview = unlockForTesting || new URLSearchParams(location.search).get("preview") === "1";
+const openedStorageKey = preview ? `${STORAGE_KEY}-preview` : STORAGE_KEY;
+const openedDays = loadOpened(openedStorageKey);
 
 const heroController = createHero({
   calendarHome,
@@ -108,7 +111,7 @@ const startCalendar = (videoPool, getNow = () => new Date()) => {
 
     if (firstOpening) {
       openedDays.add(requestedDay);
-      saveOpened(openedDays);
+      saveOpened(openedDays, openedStorageKey);
       state.available = state.available.filter((day) => day.day !== requestedDay);
     }
 
@@ -154,7 +157,7 @@ const startCalendar = (videoPool, getNow = () => new Date()) => {
 
     setSnowCalendarVisible(!calendarHome.hidden);
 
-    if (!document.hidden) {
+    if (!preview && !document.hidden) {
       const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       midnightTimer = setTimeout(syncCalendar, nextMidnight - now);
     }
@@ -175,7 +178,8 @@ const startCalendar = (videoPool, getNow = () => new Date()) => {
 
 const init = async () => {
   const videoPool = await resolveVideoPool();
-  startCalendar(videoPool);
+  const getPreviewDate = () => new Date(new Date().getFullYear(), 11, 25);
+  startCalendar(videoPool, preview ? getPreviewDate : undefined);
 };
 
 init();
