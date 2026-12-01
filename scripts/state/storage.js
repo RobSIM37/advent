@@ -32,9 +32,9 @@ const normalizeSnowSettings = (settings) => {
   return { enabled, minSize, maxSize, fallSpeed, snowDensity, windSheer, pointThreshold };
 };
 
-export const loadOpened = (storageKey = STORAGE_KEY) => {
+export const loadOpened = () => {
   try {
-    const raw = localStorage.getItem(storageKey);
+    const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
     return new Set(Array.isArray(parsed) ? parsed : []);
   } catch (error) {
@@ -43,9 +43,9 @@ export const loadOpened = (storageKey = STORAGE_KEY) => {
   }
 };
 
-export const saveOpened = (openedSet, storageKey = STORAGE_KEY) => {
+export const saveOpened = (openedSet) => {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(Array.from(openedSet)));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(openedSet)));
   } catch (error) {
     console.warn("Unable to persist opened days.", error);
   }
