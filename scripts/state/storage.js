@@ -3,6 +3,14 @@ import { clamp } from "../utils/math.js";
 export const STORAGE_KEY = "advent-opened-days";
 export const SNOW_SETTINGS_KEY = "advent-snow-settings";
 
+export const clearLocalStorage = () => {
+  try {
+    localStorage.clear();
+  } catch (error) {
+    console.warn("Unable to clear local storage.", error);
+  }
+};
+
 export const defaultSnowSettings = {
   enabled: true,
   minSize: 2,
@@ -32,9 +40,9 @@ const normalizeSnowSettings = (settings) => {
   return { enabled, minSize, maxSize, fallSpeed, snowDensity, windSheer, pointThreshold };
 };
 
-export const loadOpened = () => {
+export const loadOpened = (storageKey = STORAGE_KEY) => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     const parsed = raw ? JSON.parse(raw) : [];
     return new Set(Array.isArray(parsed) ? parsed : []);
   } catch (error) {
@@ -43,9 +51,9 @@ export const loadOpened = () => {
   }
 };
 
-export const saveOpened = (openedSet) => {
+export const saveOpened = (openedSet, storageKey = STORAGE_KEY) => {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(openedSet)));
+    localStorage.setItem(storageKey, JSON.stringify(Array.from(openedSet)));
   } catch (error) {
     console.warn("Unable to persist opened days.", error);
   }

@@ -3,29 +3,44 @@ export const createHero = ({
   heroEl,
   heroDay,
   heroPlayer,
+  autoplay,
 }) => {
-  const showPresent = (day, firstOpening) => {
+  const showPresent = (day, firstOpening, { box, ribbon } = {}) => {
     const videoId = encodeURIComponent(day.videoId);
     heroDay.textContent = `December ${day.day}`;
 
     const iframe = document.createElement("iframe");
-    iframe.src = `https://www.youtube.com/embed/${videoId}?playsinline=1&rel=0`;
+    iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=${autoplay ? 1 : 0}&playsinline=1&rel=0`;
     iframe.title = `December ${day.day} present video on YouTube`;
     iframe.allow =
       "accelerometer; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture";
+    if (autoplay) iframe.allow += "; autoplay";
     iframe.allowFullscreen = true;
-    heroPlayer.replaceChildren(iframe);
-    if (firstOpening) {
-      const wrapping = document.createElement("div");
-      wrapping.className = "hero__wrapping";
-      wrapping.setAttribute("aria-hidden", "true");
-      heroPlayer.append(wrapping);
-    }
 
     calendarHome.hidden = true;
     heroEl.hidden = false;
     window.scrollTo(0, 0);
     heroDay.focus({ preventScroll: true });
+
+    if (firstOpening) {
+      const wrapping = document.createElement("div");
+      wrapping.className = "hero__wrapping";
+      wrapping.setAttribute("aria-hidden", "true");
+      if (box && ribbon) {
+        wrapping.dataset.box = box;
+        wrapping.dataset.ribbon = ribbon;
+      }
+      heroPlayer.replaceChildren(wrapping);
+      const animations = wrapping.getAnimations({ subtree: true });
+      if (animations.length) {
+        Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+          if (wrapping.parentNode === heroPlayer) heroPlayer.replaceChildren(iframe);
+        });
+        return;
+      }
+    }
+
+    heroPlayer.replaceChildren(iframe);
   };
 
   const clearPlayer = () => heroPlayer.replaceChildren();

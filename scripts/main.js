@@ -3,7 +3,7 @@ import { renderCalendar } from "./calendar/layout.js";
 import { resolveVideoPool } from "./content/videos.js";
 import { createHero } from "./hero/hero.js";
 import { createSnowSettingsController } from "./snow/settings.js";
-import { loadOpened, saveOpened } from "./state/storage.js";
+import { clearLocalStorage, loadOpened, saveOpened, STORAGE_KEY } from "./state/storage.js";
 import { createFeaturedPresent } from "./ui/subtitle.js";
 
 const calendarGrid = document.getElementById("calendar-grid");
@@ -17,21 +17,23 @@ const heroBack = document.getElementById("hero-back");
 const snowLayer = document.getElementById("snow-layer");
 const snowToggle = document.getElementById("snow-toggle");
 
-const openedDays = loadOpened();
-
-const heroController = createHero({
-  calendarHome,
-  heroEl: hero,
-  heroDay,
-  heroPlayer,
-});
-
-const setSnowCalendarVisible = createSnowSettingsController({
-  toggleButton: snowToggle,
-  snowLayer,
-});
-
-const startCalendar = (videoPool, getNow = () => new Date()) => {
+const startCalendar = (videoPool, { unlockAll, openAll, autoplay }, getNow = () => new Date()) => {
+  const getCalendarDate = unlockAll ? () => new Date(getNow().getFullYear(), 11, 25) : getNow;
+  const openedStorageKey = unlockAll ? `${STORAGE_KEY}-preview` : STORAGE_KEY;
+  const openedDays = openAll
+    ? new Set(buildDays(videoPool, getCalendarDate()).map(({ day }) => day))
+    : loadOpened(openedStorageKey);
+  const heroController = createHero({
+    calendarHome,
+    heroEl: hero,
+    heroDay,
+    heroPlayer,
+    autoplay,
+  });
+  const setSnowCalendarVisible = createSnowSettingsController({
+    toggleButton: snowToggle,
+    snowLayer,
+  });
   let renderedDate;
   let renderedOpenedCount;
   let updateWindows;
@@ -43,7 +45,7 @@ const startCalendar = (videoPool, getNow = () => new Date()) => {
   const openDay = (dayNumber, origin) => {
     if (activeDay !== undefined) return;
 
-    const now = getNow();
+    const now = getCalendarDate();
     const day = buildDays(videoPool, now)[dayNumber - 1];
     if (day?.unlocked) {
       const adventCalendarReturn = {
@@ -56,7 +58,7 @@ const startCalendar = (videoPool, getNow = () => new Date()) => {
       history.scrollRestoration = "manual";
       history.pushState({ adventCalendarReturn }, "", `#present-${dayNumber}`);
     }
-    refreshCalendar(now);
+    refreshCalendar(now, origin?.dataset);
   };
   const updateFeaturedPresent = createFeaturedPresent(openedDays, openDay);
 
@@ -94,7 +96,7 @@ const startCalendar = (videoPool, getNow = () => new Date()) => {
     }
   };
 
-  const refreshCalendar = (now = getNow()) => {
+  const refreshCalendar = (now = getCalendarDate(), wrappingColors) => {
     clearTimeout(midnightTimer);
     const localDate = now.toDateString();
     const hash = location.hash;
@@ -106,7 +108,7 @@ const startCalendar = (videoPool, getNow = () => new Date()) => {
 
     if (firstOpening) {
       openedDays.add(requestedDay);
-      saveOpened(openedDays);
+      saveOpened(openedDays, openedStorageKey);
     }
 
     if (localDate !== renderedDate || openedDays.size !== renderedOpenedCount) {
@@ -131,7 +133,7 @@ const startCalendar = (videoPool, getNow = () => new Date()) => {
         backTimer = undefined;
         calendarReturn = returnState ?? calendarReturn;
         activeDay = requestedDay;
-        heroController.showPresent(present, firstOpening);
+        heroController.showPresent(present, firstOpening, wrappingColors);
       }
     } else {
       if (hash === "#present" || hash.startsWith("#present-")) replaceWithCalendarUrl();
@@ -151,7 +153,7 @@ const startCalendar = (videoPool, getNow = () => new Date()) => {
 
     setSnowCalendarVisible(!calendarHome.hidden);
 
-    if (!document.hidden) {
+    if (!unlockAll && !document.hidden) {
       const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       midnightTimer = setTimeout(syncCalendar, nextMidnight - now);
     }
@@ -170,9 +172,24 @@ const startCalendar = (videoPool, getNow = () => new Date()) => {
   refreshCalendar();
 };
 
+const loadCalendarConfig = async () => {
+  try {
+    const response = await fetch("calendar.config.json", { cache: "no-cache" });
+    return response.ok ? await response.json() : {};
+  } catch {
+    return {};
+  }
+};
+
 const init = async () => {
-  const videoPool = await resolveVideoPool();
-  startCalendar(videoPool);
+  const [videoPool, config] = await Promise.all([resolveVideoPool(), loadCalendarConfig()]);
+  const openAll = config?.openAll === true;
+  if (config?.clearLocalStorageOnLoad === true) clearLocalStorage();
+  startCalendar(videoPool, {
+    unlockAll: openAll || config?.unlockAll === true,
+    openAll,
+    autoplay: config?.autoplay === true,
+  });
 };
 
 init();

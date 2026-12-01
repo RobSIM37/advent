@@ -23,6 +23,7 @@ const createWindow = (day, boxColor, openedDays, onOpenDay) => {
   const updateDay = (updatedDay) => {
     currentDay = updatedDay;
     button.disabled = !currentDay.unlocked;
+    button.style.removeProperty("--video-thumbnail");
     let accessibleStatus;
     if (button.disabled) {
       button.className = "window window--locked";
@@ -30,7 +31,11 @@ const createWindow = (day, boxColor, openedDays, onOpenDay) => {
       accessibleStatus = "locked";
     } else if (openedDays.has(currentDay.day)) {
       button.className = "window window--opened";
-      status.textContent = "Opened";
+      if (currentDay.videoId) {
+        const videoId = encodeURIComponent(currentDay.videoId);
+        button.style.setProperty("--video-thumbnail", `url("https://i.ytimg.com/vi/${videoId}/mqdefault.jpg")`);
+      }
+      status.textContent = "";
       accessibleStatus = "opened. Watch again.";
     } else {
       button.className = "window window--ready";
