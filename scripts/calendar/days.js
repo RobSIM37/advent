@@ -17,7 +17,7 @@ export const buildDays = (videoPool, now = new Date()) => {
   });
 };
 
-export const getCalendarState = (videoPool, openedDays, now = new Date()) => {
+export const getCalendarState = (videoPool, now = new Date()) => {
   const year = now.getFullYear();
   const month = now.getMonth();
   const date = now.getDate();
@@ -29,6 +29,5 @@ export const getCalendarState = (videoPool, openedDays, now = new Date()) => {
     days,
     daysUntilDecember: Math.max(0, daysUntilDecember),
     today: month === DECEMBER ? (days[date - 1] ?? null) : null,
-    available: days.filter((day) => day.unlocked && !openedDays.has(day.day)),
   };
 };

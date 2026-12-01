@@ -134,37 +134,9 @@ body {
   font: inherit;
 }
 
-.catch-up {
-  margin: 0 0 20px;
-}
-
-.catch-up h2,
 .calendar h2 {
   margin: 0 0 10px;
   font-size: 1rem;
-}
-
-.catch-up__days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.catch-up__days button {
-  min-height: 44px;
-  font: inherit;
-}
-
-.catch-up a {
-  display: block;
-  width: fit-content;
-  min-height: 44px;
-  padding: 10px 0;
-  color: var(--accent);
-}
-
-.catch-up a[hidden] {
-  display: none;
 }
 
 .snow-toggle {
@@ -605,8 +577,7 @@ body {
   border-color: var(--accent);
 }
 
-.window:focus-visible,
-.catch-up a:focus-visible {
+.window:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -617,38 +588,11 @@ body {
   padding-bottom: max(20px, env(safe-area-inset-bottom));
 }
 
-.hero__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
 .hero__day {
-  margin: 0;
+  margin: 0 0 16px;
   color: var(--accent-strong);
   font-size: clamp(1.5rem, 5vw, 2.25rem);
   line-height: 1.15;
-}
-
-.hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.hero__action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  font: inherit;
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
 }
 
 .hero__player {
@@ -671,6 +615,17 @@ body {
   width: 100%;
   height: 100%;
   border: none;
+}
+
+.button.hero__back {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 12px;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -3,12 +3,10 @@ export const createHero = ({
   heroEl,
   heroDay,
   heroPlayer,
-  heroYouTube,
 }) => {
   const showPresent = (day, firstOpening) => {
     const videoId = encodeURIComponent(day.videoId);
     heroDay.textContent = `December ${day.day}`;
-    heroYouTube.href = `https://www.youtube.com/watch?v=${videoId}`;
 
     const iframe = document.createElement("iframe");
     iframe.src = `https://www.youtube.com/embed/${videoId}?playsinline=1&rel=0`;

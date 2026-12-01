@@ -14,7 +14,6 @@ const hero = document.getElementById("hero");
 const heroDay = document.getElementById("hero-day");
 const heroPlayer = document.getElementById("hero-player");
 const heroBack = document.getElementById("hero-back");
-const heroYouTube = document.getElementById("hero-youtube");
 const snowLayer = document.getElementById("snow-layer");
 const snowToggle = document.getElementById("snow-toggle");
 
@@ -28,7 +27,6 @@ const heroController = createHero({
   heroEl: hero,
   heroDay,
   heroPlayer,
-  heroYouTube,
 });
 
 const setSnowCalendarVisible = createSnowSettingsController({
@@ -105,14 +103,13 @@ const startCalendar = (videoPool, getNow = () => new Date()) => {
     const hash = location.hash;
     const requestedDay = Number(/^#present-([1-9]\d?)$/.exec(hash)?.[1]);
     const returnState = getReturnState(requestedDay);
-    const state = getCalendarState(videoPool, openedDays, now);
+    const state = getCalendarState(videoPool, now);
     const present = state.days[requestedDay - 1];
     const firstOpening = present?.unlocked && !openedDays.has(requestedDay);
 
     if (firstOpening) {
       openedDays.add(requestedDay);
       saveOpened(openedDays, openedStorageKey);
-      state.available = state.available.filter((day) => day.day !== requestedDay);
     }
 
     if (localDate !== renderedDate || openedDays.size !== renderedOpenedCount) {

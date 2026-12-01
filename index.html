@@ -30,11 +30,6 @@
         </div>
         <button class="button featured__action" id="featured-action" type="button" aria-describedby="featured-title" hidden></button>
       </section>
-      <section class="catch-up" id="catch-up" aria-labelledby="catch-up-title" hidden>
-        <h2 id="catch-up-title"></h2>
-        <div class="catch-up__days" id="catch-up-days"></div>
-        <a id="catch-up-more" href="#calendar" hidden>See all presents</a>
-      </section>
       <section class="calendar" id="calendar" aria-labelledby="calendar-title">
         <h2 id="calendar-title">Advent calendar</h2>
         <div class="calendar__grid" id="calendar-grid"></div>
@@ -42,14 +37,11 @@
     </main>
   </div>
   <main class="app hero" id="hero" aria-labelledby="hero-day" hidden>
-    <header class="hero__header">
-      <h1 class="hero__day" id="hero-day" tabindex="-1"></h1>
-      <div class="hero__actions">
-        <button class="button button--ghost hero__action" id="hero-back" type="button">Back to calendar</button>
-        <a class="button button--ghost hero__action" id="hero-youtube">Open in YouTube</a>
-      </div>
-    </header>
+    <h1 class="hero__day" id="hero-day" tabindex="-1"></h1>
     <div class="hero__player" id="hero-player"></div>
+    <button class="button button--ghost hero__back" id="hero-back" type="button" aria-label="Back to calendar">
+      <span aria-hidden="true">←</span>
+    </button>
   </main>
 </body>
 </html>
