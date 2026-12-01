@@ -42,6 +42,7 @@ const createWindow = (day, boxColor, openedDays, onOpenDay) => {
       status.textContent = "Open";
       accessibleStatus = "open present";
     }
+    button.classList.toggle("window--highlighted", currentDay.highlight);
     button.setAttribute("aria-label", `December ${currentDay.day}, ${accessibleStatus}`);
   };
 

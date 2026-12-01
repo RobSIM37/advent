@@ -21,6 +21,7 @@ export const createFeaturedPresent = (openedDays, onOpenDay) => {
     }
 
     gift.classList.toggle("featured__gift--opened", Boolean(isReplay));
+    gift.classList.toggle("featured__gift--highlighted", featuredDay?.highlight === true);
     action.hidden = !featuredDay;
     action.dataset.featuredDay = featuredDay?.day ?? "";
     action.textContent = isReplay ? "Watch again" : "Open today’s present";

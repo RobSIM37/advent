@@ -6,10 +6,12 @@ export const buildDays = (videoPool, now = new Date()) => {
   const unlockedThrough = now.getMonth() === DECEMBER ? now.getDate() : 0;
   return Array.from({ length: PRESENT_COUNT }, (_, index) => {
     const dayNumber = index + 1;
-    const videoId = videoPool[(dayNumber - 1) % videoPool.length];
+    const entry = videoPool[index % videoPool.length];
+    const videoId = typeof entry === "string" ? entry : entry?.content;
     return {
       day: dayNumber,
       unlocked: dayNumber <= unlockedThrough,
+      highlight: entry?.highlight === true,
       title: `Window ${dayNumber}`,
       message: videoId,
       videoId,

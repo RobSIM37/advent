@@ -589,6 +589,12 @@ body {
   border-color: var(--accent);
 }
 
+.window--highlighted,
+.featured__gift--highlighted {
+  outline: 4px solid #ffd133;
+  outline-offset: -2px;
+}
+
 .window:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
