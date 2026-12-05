@@ -81,56 +81,18 @@ body {
   line-height: 1.15;
 }
 
-.featured__gift,
 .hero__wrapping {
   --gift-paper: repeating-linear-gradient(135deg, #b13540 0 8px, #922730 8px 16px);
   --gift-ribbon: #f2d16b;
 }
 
-.featured__gift {
+.featured__thumbnail {
   flex: 0 0 auto;
-  position: relative;
   width: clamp(58px, 19vw, 92px);
   height: clamp(54px, 17vw, 82px);
-  margin-top: 10px;
+  object-fit: cover;
   border-radius: 7px;
-  background:
-    linear-gradient(to right, transparent 44%, var(--gift-ribbon) 44% 56%, transparent 56%),
-    linear-gradient(to bottom, transparent 42%, var(--gift-ribbon) 42% 56%, transparent 56%),
-    var(--gift-paper);
   box-shadow: 0 5px 10px #330a11;
-}
-
-.featured__gift::before,
-.featured__gift::after {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  width: 23%;
-  height: 30%;
-  border: 3px solid var(--gift-ribbon);
-  border-radius: 55% 55% 12%;
-  transform-origin: bottom right;
-}
-
-.featured__gift::before {
-  right: 50%;
-  transform: rotate(22deg);
-}
-
-.featured__gift::after {
-  left: 50%;
-  transform: scaleX(-1) rotate(22deg);
-  transform-origin: bottom center;
-}
-
-.featured__gift--opened {
-  background: repeating-linear-gradient(135deg, #f4d988 0 8px, #d6a54f 8px 16px);
-}
-
-.featured__gift--opened::before,
-.featured__gift--opened::after {
-  content: none;
 }
 
 .featured__action {
@@ -589,8 +551,7 @@ body {
   border-color: var(--accent);
 }
 
-.window--highlighted,
-.featured__gift--highlighted {
+.window--highlighted {
   outline: 4px solid #ffd133;
   outline-offset: -2px;
 }

@@ -1,6 +1,7 @@
 import { clamp } from "../utils/math.js";
 
 export const STORAGE_KEY = "advent-opened-days";
+export const LAST_WATCHED_VIDEO_KEY = "advent-last-watched-video";
 export const SNOW_SETTINGS_KEY = "advent-snow-settings";
 
 export const clearLocalStorage = () => {
@@ -56,6 +57,23 @@ export const saveOpened = (openedSet, storageKey = STORAGE_KEY) => {
     localStorage.setItem(storageKey, JSON.stringify(Array.from(openedSet)));
   } catch (error) {
     console.warn("Unable to persist opened days.", error);
+  }
+};
+
+export const loadLastWatchedVideo = (storageKey) => {
+  try {
+    return localStorage.getItem(storageKey);
+  } catch (error) {
+    console.warn("Unable to read the last watched video.", error);
+    return null;
+  }
+};
+
+export const saveLastWatchedVideo = (videoId, storageKey) => {
+  try {
+    localStorage.setItem(storageKey, videoId);
+  } catch (error) {
+    console.warn("Unable to save the last watched video.", error);
   }
 };
 

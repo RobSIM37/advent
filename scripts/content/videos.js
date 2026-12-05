@@ -10,6 +10,9 @@ export const defaultVideoPool = [
   "ysSxxIqKNN0",
 ];
 
+export const getVideoThumbnailUrl = (videoId) =>
+  `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/mqdefault.jpg`;
+
 export const resolveVideoPool = async () => {
   try {
     const response = await fetch("content/content.json", { cache: "no-cache" });

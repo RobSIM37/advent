@@ -1,3 +1,5 @@
+import { getVideoThumbnailUrl } from "../content/videos.js";
+
 const CALENDAR_COLUMNS = 5;
 const BOX_COLORS = ["red", "green", "blue", "white"];
 const RIBBON_COLORS = ["gold", "silver", "green", "red", "blue", "white"];
@@ -32,8 +34,7 @@ const createWindow = (day, boxColor, openedDays, onOpenDay) => {
     } else if (openedDays.has(currentDay.day)) {
       button.className = "window window--opened";
       if (currentDay.videoId) {
-        const videoId = encodeURIComponent(currentDay.videoId);
-        button.style.setProperty("--video-thumbnail", `url("https://i.ytimg.com/vi/${videoId}/mqdefault.jpg")`);
+        button.style.setProperty("--video-thumbnail", `url("${getVideoThumbnailUrl(currentDay.videoId)}")`);
       }
       status.textContent = "";
       accessibleStatus = "opened. Watch again.";

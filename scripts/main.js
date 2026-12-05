@@ -3,7 +3,15 @@ import { renderCalendar } from "./calendar/layout.js";
 import { resolveVideoPool } from "./content/videos.js";
 import { createHero } from "./hero/hero.js";
 import { createSnowSettingsController } from "./snow/settings.js";
-import { clearLocalStorage, loadOpened, saveOpened, STORAGE_KEY } from "./state/storage.js";
+import {
+  clearLocalStorage,
+  LAST_WATCHED_VIDEO_KEY,
+  loadLastWatchedVideo,
+  loadOpened,
+  saveLastWatchedVideo,
+  saveOpened,
+  STORAGE_KEY,
+} from "./state/storage.js";
 import { createFeaturedPresent } from "./ui/subtitle.js";
 
 const calendarGrid = document.getElementById("calendar-grid");
@@ -20,16 +28,12 @@ const snowToggle = document.getElementById("snow-toggle");
 const startCalendar = (videoPool, { unlockAll, openAll, autoplay }, getNow = () => new Date()) => {
   const getCalendarDate = unlockAll ? () => new Date(getNow().getFullYear(), 11, 25) : getNow;
   const openedStorageKey = unlockAll ? `${STORAGE_KEY}-preview` : STORAGE_KEY;
+  const lastWatchedStorageKey = unlockAll ? `${LAST_WATCHED_VIDEO_KEY}-preview` : LAST_WATCHED_VIDEO_KEY;
+  const savedOpenedDays = loadOpened(openedStorageKey);
+  const calendarDays = buildDays(videoPool, getCalendarDate());
   const openedDays = openAll
-    ? new Set(buildDays(videoPool, getCalendarDate()).map(({ day }) => day))
-    : loadOpened(openedStorageKey);
-  const heroController = createHero({
-    calendarHome,
-    heroEl: hero,
-    heroDay,
-    heroPlayer,
-    autoplay,
-  });
+    ? new Set(calendarDays.map(({ day }) => day))
+    : savedOpenedDays;
   const setSnowCalendarVisible = createSnowSettingsController({
     toggleButton: snowToggle,
     snowLayer,
@@ -60,7 +64,21 @@ const startCalendar = (videoPool, { unlockAll, openAll, autoplay }, getNow = () 
     }
     refreshCalendar(now, origin?.dataset);
   };
-  const updateFeaturedPresent = createFeaturedPresent(openedDays, openDay);
+  const { updateFeaturedPresent, setThumbnail } = createFeaturedPresent(openedDays, openDay);
+  // Older versions saved first openings in order, without recording replays.
+  const lastOpenedDay = [...savedOpenedDays].reverse().find((day) => calendarDays[day - 1]?.videoId);
+  setThumbnail(loadLastWatchedVideo(lastWatchedStorageKey) ?? calendarDays[lastOpenedDay - 1]?.videoId);
+  const heroController = createHero({
+    calendarHome,
+    heroEl: hero,
+    heroDay,
+    heroPlayer,
+    autoplay,
+    onVideoShown: (videoId) => {
+      saveLastWatchedVideo(videoId, lastWatchedStorageKey);
+      setThumbnail(videoId);
+    },
+  });
 
   const replaceWithCalendarUrl = (hash = "") => {
     history.replaceState(null, "", location.pathname + location.search + hash);

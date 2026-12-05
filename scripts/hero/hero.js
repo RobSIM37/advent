@@ -4,6 +4,7 @@ export const createHero = ({
   heroDay,
   heroPlayer,
   autoplay,
+  onVideoShown,
 }) => {
   const showPresent = (day, firstOpening, { box, ribbon } = {}) => {
     const videoId = encodeURIComponent(day.videoId);
@@ -16,6 +17,11 @@ export const createHero = ({
       "accelerometer; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture";
     if (autoplay) iframe.allow += "; autoplay";
     iframe.allowFullscreen = true;
+
+    const showVideo = () => {
+      heroPlayer.replaceChildren(iframe);
+      if (day.videoId) onVideoShown(day.videoId);
+    };
 
     calendarHome.hidden = true;
     heroEl.hidden = false;
@@ -34,13 +40,13 @@ export const createHero = ({
       const animations = wrapping.getAnimations({ subtree: true });
       if (animations.length) {
         Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
-          if (wrapping.parentNode === heroPlayer) heroPlayer.replaceChildren(iframe);
+          if (wrapping.parentNode === heroPlayer) showVideo();
         });
         return;
       }
     }
 
-    heroPlayer.replaceChildren(iframe);
+    showVideo();
   };
 
   const clearPlayer = () => heroPlayer.replaceChildren();

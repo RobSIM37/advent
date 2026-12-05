@@ -1,10 +1,27 @@
+import { getVideoThumbnailUrl } from "../content/videos.js";
+
 export const createFeaturedPresent = (openedDays, onOpenDay) => {
   const section = document.getElementById("featured-present");
   const title = document.getElementById("featured-title");
-  const gift = document.getElementById("featured-gift");
+  const thumbnail = document.getElementById("featured-thumbnail");
   const action = document.getElementById("featured-action");
 
-  return ({ days, daysUntilDecember, today }) => {
+  thumbnail.addEventListener("load", () => {
+    thumbnail.hidden = thumbnail.naturalWidth === 0;
+  });
+  thumbnail.addEventListener("error", () => {
+    thumbnail.hidden = true;
+  });
+
+  const setThumbnail = (videoId) => {
+    if (!videoId) return;
+    const src = getVideoThumbnailUrl(videoId);
+    if (thumbnail.src === src && thumbnail.naturalWidth > 0) return;
+    thumbnail.hidden = true;
+    thumbnail.src = src;
+  };
+
+  const updateFeaturedPresent = ({ days, daysUntilDecember, today }) => {
     const replay = today ? null : days.filter((day) => day.unlocked && openedDays.has(day.day)).pop();
     const featuredDay = today ?? replay;
     const isReplay = featuredDay && openedDays.has(featuredDay.day);
@@ -20,12 +37,12 @@ export const createFeaturedPresent = (openedDays, onOpenDay) => {
       title.textContent = "Your December presents";
     }
 
-    gift.classList.toggle("featured__gift--opened", Boolean(isReplay));
-    gift.classList.toggle("featured__gift--highlighted", featuredDay?.highlight === true);
     action.hidden = !featuredDay;
     action.dataset.featuredDay = featuredDay?.day ?? "";
     action.textContent = isReplay ? "Watch again" : "Open today’s present";
     action.onclick = featuredDay ? () => onOpenDay(featuredDay.day, action) : null;
     section.hidden = false;
   };
+
+  return { updateFeaturedPresent, setThumbnail };
 };
